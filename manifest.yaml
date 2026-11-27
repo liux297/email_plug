@@ -14,6 +14,9 @@ description:
   ja_JP: "完全なメールツール - SMTP/IMAP でメールの送信、検索、管理"
   zh_Hans: "完整邮件工具 - 通过 SMTP/IMAP 发送、搜索和管理邮件"
   pt_BR: "Complete email tools - send, search, and manage emails via SMTP/IMAP"
+tags:
+  - productivity
+  - utilities
 icon: icon.svg
 icon_dark: icon-dark.svg
 resource:
