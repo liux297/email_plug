@@ -1,4 +1,4 @@
-version: 0.1.8
+version: 0.1.9
 type: plugin
 author: liux297
 name: email_plug
@@ -17,7 +17,7 @@ description:
 icon: icon.svg
 icon_dark: icon-dark.svg
 resource:
-  memory: 1048576
+  memory: 268435456
   permission:
     tool:
       enabled: true

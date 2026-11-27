@@ -1,0 +1,148 @@
+identity:
+  name: "export_email"
+  author: "liux297"
+  label:
+    en_US: "Export Email"
+    zh_Hans: "导出邮件"
+    pt_BR: "Export Email"
+    ja_JP: "メールエクスポート"
+description:
+  human:
+    en_US: "Export an email as an EML or PDF file and return a downloadable URL"
+    zh_Hans: "将邮件导出为 EML 或 PDF 文件，并返回可下载链接"
+    pt_BR: "Export an email as an EML or PDF file and return a downloadable URL"
+    ja_JP: "メールを EML または PDF ファイルとしてエクスポートし、ダウンロード URL を返します"
+  llm: "Export a selected email as EML (original RFC822 message with headers, body and attachments) or PDF (readable body and attachment list). Use an email ID from search_email results."
+parameters:
+  - name: folder
+    type: string
+    required: false
+    default: "INBOX"
+    label:
+      en_US: "Mail Folder"
+      zh_Hans: "邮件文件夹"
+      pt_BR: "Mail Folder"
+      ja_JP: "メールフォルダ"
+    human_description:
+      en_US: "The mailbox folder containing the email"
+      zh_Hans: "包含邮件的邮箱文件夹"
+      pt_BR: "The mailbox folder containing the email"
+      ja_JP: "メールを含むメールボックスフォルダ"
+    llm_description: "The mailbox folder containing the email. Default is INBOX."
+    form: llm
+  - name: email_id
+    type: string
+    required: true
+    label:
+      en_US: "Email ID"
+      zh_Hans: "邮件 ID"
+      pt_BR: "Email ID"
+      ja_JP: "メール ID"
+    human_description:
+      en_US: "The email ID from search results"
+      zh_Hans: "搜索结果中的邮件 ID"
+      pt_BR: "The email ID from search results"
+      ja_JP: "検索結果からのメール ID"
+    llm_description: "The email ID from search_email results"
+    form: llm
+  - name: format
+    type: select
+    required: false
+    default: "eml"
+    options:
+      - value: "eml"
+        label:
+          en_US: "EML"
+          zh_Hans: "EML"
+      - value: "pdf"
+        label:
+          en_US: "PDF"
+          zh_Hans: "PDF"
+    label:
+      en_US: "Export Format"
+      zh_Hans: "导出格式"
+      pt_BR: "Export Format"
+      ja_JP: "エクスポート形式"
+    human_description:
+      en_US: "Export format: EML keeps the original message, PDF is a readable rendering of headers, body and attachment list"
+      zh_Hans: "导出格式：EML 保留原始邮件；PDF 呈现邮件头、正文和附件清单"
+      pt_BR: "Export format: EML keeps the original message, PDF is a readable rendering of headers, body and attachment list"
+      ja_JP: "エクスポート形式：EML は元メールを保持し、PDF はヘッダー、本文、添付ファイル一覧を読みやすく出力します"
+    llm_description: "Export format. 'eml' returns the original RFC822 message including headers, body and attachments; 'pdf' renders the headers, body and attachment list into a PDF. Default is 'eml'."
+    form: llm
+  - name: output_format
+    type: select
+    required: false
+    default: "url"
+    options:
+      - value: "url"
+        label:
+          en_US: "URL"
+          zh_Hans: "URL"
+      - value: "base64"
+        label:
+          en_US: "Base64"
+          zh_Hans: "Base64"
+    label:
+      en_US: "Output Format"
+      zh_Hans: "输出格式"
+      pt_BR: "Output Format"
+      ja_JP: "出力形式"
+    human_description:
+      en_US: "How to return the file: upload to Dify file service and return a URL, or return inline base64 content"
+      zh_Hans: "文件返回方式：上传到 Dify 文件服务并返回 URL，或返回内联 base64 内容"
+      pt_BR: "How to return the file: upload to Dify file service and return a URL, or return inline base64 content"
+      ja_JP: "ファイルの返し方：Dify ファイルサービスにアップロードして URL を返す、または base64 を返す"
+    llm_description: "Output format. 'url' uploads the file to Dify file service and returns upload_file_id and URL (default); 'base64' returns inline base64-encoded content."
+    form: llm
+output_schema:
+  type: object
+  properties:
+    status:
+      type: string
+      description: "Operation status: success or error"
+    message:
+      type: string
+      description: "Error message if failed"
+    email_id:
+      type: string
+      description: "The email ID"
+    folder:
+      type: string
+      description: "The mailbox folder"
+    format:
+      type: string
+      description: "Export format: eml or pdf"
+    filename:
+      type: string
+      description: "Generated file name"
+    subject:
+      type: string
+      description: "Email subject"
+    size:
+      type: integer
+      description: "File size in bytes"
+    size_human:
+      type: string
+      description: "Human-readable file size"
+    attachment_count:
+      type: integer
+      description: "Number of attachments in the email"
+    output_format:
+      type: string
+      description: "Actual output format: url or base64"
+    content_base64:
+      type: string
+      description: "Base64-encoded file content when output_format is base64"
+    upload_file_id:
+      type: string
+      description: "Dify file service upload ID when output_format is url"
+    url:
+      type: string
+      description: "Downloadable URL when output_format is url"
+    relative_path:
+      type: string
+      description: "Relative path of the uploaded file, without the host prefix"
+extra:
+  python:
+    source: tools/export_email.py
