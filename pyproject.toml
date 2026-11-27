@@ -1,9 +1,10 @@
 [project]
 name = "email_plug"
-version = "0.0.4"
+version = "0.2.0"
 description = "Dify plugin for email operations"
 requires-python = ">=3.11"
 dependencies = [
     "dify_plugin>=0.9.0,<0.10.0",
     "reportlab>=4.2.0,<5.0.0",
+    "xhtml2pdf>=0.2.17,<1.0.0",
 ]

@@ -12,7 +12,7 @@ description:
     zh_Hans: "将邮件导出为 EML 或 PDF 文件，并返回可下载链接"
     pt_BR: "Export an email as an EML or PDF file and return a downloadable URL"
     ja_JP: "メールを EML または PDF ファイルとしてエクスポートし、ダウンロード URL を返します"
-  llm: "Export a selected email as EML (original RFC822 message with headers, body and attachments) or PDF (readable body and attachment list). Use an email ID from search_email results."
+  llm: "Export a selected email as EML (original RFC822 message with headers, body and attachments) or PDF (preserves original HTML body styles, plus headers and attachment list). Use an email ID from search_email results."
 parameters:
   - name: folder
     type: string
@@ -64,11 +64,11 @@ parameters:
       pt_BR: "Export Format"
       ja_JP: "エクスポート形式"
     human_description:
-      en_US: "Export format: EML keeps the original message, PDF is a readable rendering of headers, body and attachment list"
-      zh_Hans: "导出格式：EML 保留原始邮件；PDF 呈现邮件头、正文和附件清单"
-      pt_BR: "Export format: EML keeps the original message, PDF is a readable rendering of headers, body and attachment list"
-      ja_JP: "エクスポート形式：EML は元メールを保持し、PDF はヘッダー、本文、添付ファイル一覧を読みやすく出力します"
-    llm_description: "Export format. 'eml' returns the original RFC822 message including headers, body and attachments; 'pdf' renders the headers, body and attachment list into a PDF. Default is 'eml'."
+      en_US: "Export format: EML keeps the original message, PDF preserves the original HTML body styles with headers and attachment list"
+      zh_Hans: "导出格式：EML 保留原始邮件；PDF 保留原正文 HTML 样式，并附邮件头和附件清单"
+      pt_BR: "Export format: EML keeps the original message, PDF preserves the original HTML body styles with headers and attachment list"
+      ja_JP: "エクスポート形式：EML は元メールを保持し、PDF は元の HTML 本文スタイルを保持します"
+    llm_description: "Export format. 'eml' returns the original RFC822 message including headers, body and attachments; 'pdf' preserves the original HTML body styles (colors, fonts, tables, bold) with headers and attachment list. Default is 'eml'."
     form: llm
   - name: output_format
     type: select

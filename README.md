@@ -3,7 +3,7 @@
 **Author:** liux297
 **Contact:** 297218348@qq.com
 **Repository:** https://github.com/liux297/email_plug
-**Version:** 0.1.9
+**Version:** 0.2.0
 **Type:** tool
 
 ### Description
@@ -13,7 +13,7 @@ A complete Dify plugin for email operations via SMTP/IMAP protocols. It includes
 - **Send Email**: Send emails with HTML support, CC/BCC, attachments, and multiple recipients
 - **Search Email**: Advanced search by sender (multiple senders supported), subject, body keyword, date range, read status, and reply status
 - **Get Attachment**: Download attachments from emails or list all attachments, with Dify file service integration
-- **Export Email**: Export an email as EML (original message) or PDF (readable headers, body and attachment list)
+- **Export Email**: Export an email as EML (original message) or PDF (preserves original HTML body styles, plus headers and attachment list)
 - **Check Reply**: Check if a specific email has been replied to
 - **Mark Email**: Mark emails as read or unread
 - **Delete Email**: Delete emails (move to trash or permanent delete)
@@ -83,7 +83,7 @@ Download attachments from emails:
 #### Export Email
 Export a selected email from an IMAP folder:
 - EML: original RFC822 message including headers, body and attachments
-- PDF: readable rendering of headers, body and attachment list
+- PDF: preserves the original email HTML body styles (colors, fonts, tables, bold, etc.), with headers and attachment list
 - Returns a Dify file URL by default, or inline base64 content when requested
 
 #### Mark Email

@@ -55,7 +55,7 @@ def safe_filename(name: str) -> str:
     return name[:80] or 'email'
 
 
-def email_body(msg: email.message.Message) -> str:
+def email_bodies(msg: email.message.Message) -> tuple[str, str]:
     plain = ""
     html_body = ""
     if msg.is_multipart():
@@ -80,7 +80,7 @@ def email_body(msg: email.message.Message) -> str:
                 plain = text
             elif msg.get_content_type() == "text/html":
                 html_body = text
-    return plain or html_to_plain_text(html_body)
+    return plain or html_to_plain_text(html_body), html_body
 
 
 def attachment_list(msg: email.message.Message) -> list[dict]:
@@ -100,99 +100,88 @@ def attachment_list(msg: email.message.Message) -> list[dict]:
     return items
 
 
-def build_pdf(msg: email.message.Message, subject: str, body: str, attachments: list[dict]) -> bytes:
-    from reportlab.lib.pagesizes import A4
-    from reportlab.lib.styles import ParagraphStyle
-    from reportlab.lib.units import mm
+def prepare_email_html(html_body: str, plain_body: str) -> str:
+    if not html_body:
+        paragraphs = "".join(
+            f"<p>{unescape(line).replace('<', '&lt;').replace('>', '&gt;')}</p>"
+            for line in (plain_body or "").splitlines()
+        )
+        return f"<html><head><meta charset='utf-8'></head><body>{paragraphs}</body></html>"
+
+    html_body = re.sub(r'<script[^>]*>.*?</script>', '', html_body, flags=re.DOTALL | re.IGNORECASE)
+    html_body = re.sub(r'<!--.*?-->', '', html_body, flags=re.DOTALL)
+    html_body = re.sub(r'\bfont-family\s*:\s*[^;}\"]+', '', html_body, flags=re.IGNORECASE)
+    html_body = re.sub(r'<meta[^>]*>', '', html_body, flags=re.IGNORECASE)
+    if '<html' not in html_body.lower():
+        html_body = f"<html><head><meta charset='utf-8'></head><body>{html_body}</body></html>"
+    return html_body
+
+
+def content_body(html: str) -> str:
+    match = re.search(r'<body[^>]*>(.*?)</body>', html, flags=re.DOTALL | re.IGNORECASE)
+    return match.group(1).strip() if match else html
+
+
+def build_pdf(
+    msg: email.message.Message,
+    subject: str,
+    body: str,
+    html_body: str,
+    attachments: list[dict],
+) -> bytes:
+    from xhtml2pdf import pisa
     from reportlab.pdfbase import pdfmetrics
     from reportlab.pdfbase.cidfonts import UnicodeCIDFont
-    from reportlab.platypus import Paragraph, SimpleDocTemplate, Spacer
 
     pdfmetrics.registerFont(UnicodeCIDFont("STSong-Light"))
-    font = "STSong-Light"
-    border = 18 * mm
-
-    def value_style() -> ParagraphStyle:
-        return ParagraphStyle(
-            "Value",
-            fontName=font,
-            fontSize=10,
-            leading=15,
-            wordWrap="CJK",
-            textColor="#111111",
-        )
-
-    label_style = ParagraphStyle(
-        "Label",
-        fontName=font,
-        fontSize=10,
-        leading=15,
-        textColor="#555555",
-    )
-    title_style = ParagraphStyle(
-        "Title",
-        fontName=font,
-        fontSize=17,
-        leading=24,
-        wordWrap="CJK",
-        textColor="#111111",
-        spaceAfter=4 * mm,
-    )
-    body_style = ParagraphStyle(
-        "Body",
-        fontName=font,
-        fontSize=10,
-        leading=17,
-        wordWrap="CJK",
-        textColor="#222222",
-    )
-    section_style = ParagraphStyle(
-        "Section",
-        fontName=font,
-        fontSize=11,
-        leading=18,
-        textColor="#333333",
-        spaceBefore=5 * mm,
-        spaceAfter=2 * mm,
-    )
 
     def escape(text: str) -> str:
         return unescape(text or "").replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
 
-    buffer = io.BytesIO()
-    doc = SimpleDocTemplate(
-        buffer,
-        pagesize=A4,
-        leftMargin=border,
-        rightMargin=border,
-        topMargin=border,
-        bottomMargin=border,
-        title=subject,
-        author="Dify Email Plug",
+    headers = "".join(
+        f"<div class='field'><span class='label'>{label}:</span> {escape(decode_header_value(msg.get(key, '')))}</div>"
+        for label, key in (("From", "From"), ("To", "To"), ("CC", "Cc"), ("Date", "Date"))
+        if msg.get(key)
     )
-    story = [Paragraph(escape(subject or "(no subject)"), title_style)]
+    attachment_rows = "".join(
+        f"<tr><td>{escape(att['filename'])}</td><td>{escape(att['content_type'])}</td><td>{format_size(att['size'])}</td></tr>"
+        for att in attachments
+    )
+    attachment_section = (
+        "<div class='section'>Attachments</div>"
+        "<table class='attachments'><thead><tr><th>Filename</th><th>Type</th><th>Size</th></tr></thead>"
+        f"<tbody>{attachment_rows}</tbody></table>"
+    ) if attachments else ""
 
-    for label, key in (("From", "From"), ("To", "To"), ("CC", "Cc"), ("Date", "Date")):
-        raw = msg.get(key, "")
-        if raw:
-            story.append(Paragraph(escape(f"{label}: {decode_header_value(raw)}"), label_style))
+    content = prepare_email_html(html_body, body)
+    # 在原有邮件 HTML 外包裹头部信息，正文样式（颜色/字号/表格/加粗等）原样保留
+    wrapped = f"""<html><head><meta charset='utf-8'>
+<style>
+@page {{ size: A4; margin: 16mm; }}
+* {{ font-family: 'STSong-Light'; }}
+body {{ font-size: 10pt; color: #222; }}
+.email-header {{ border: 1px solid #c9d6e5; background: #f4f7fb; padding: 10px; margin-bottom: 14px; }}
+.email-header .subject {{ font-size: 15pt; font-weight: bold; margin-bottom: 6px; }}
+.email-header .label {{ color: #555; font-weight: bold; }}
+.email-header .field {{ margin-top: 2px; }}
+.section {{ font-size: 11pt; font-weight: bold; margin: 14px 0 6px; color: #333; }}
+table.attachments {{ border-collapse: collapse; width: 100%; }}
+table.attachments td, table.attachments th {{ border: 1px solid #ccc; padding: 4px; text-align: left; }}
+.email-content {{ margin-top: 8px; }}
+</style></head><body>
+<div class='email-header'>
+  <div class='subject'>{escape(subject or '(no subject)')}</div>
+  {headers}
+</div>
+<div class='email-content'>{content_body(content)}</div>
+{attachment_section}
+</body></html>"""
 
-    story.append(Spacer(1, 3 * mm))
-    story.append(Paragraph("Body", section_style))
-    for line in escape(body).splitlines() or [""]:
-        story.append(Paragraph(line.replace(" ", "&nbsp;"), body_style))
-
-    if attachments:
-        story.append(Paragraph("Attachments", section_style))
-        for att in attachments:
-            story.append(
-                Paragraph(
-                    escape(f"{att['filename']}  |  {att['content_type']}  |  {format_size(att['size'])}"),
-                    value_style(),
-                )
-            )
-
-    doc.build(story)
+    buffer = io.BytesIO()
+    result = pisa.pisaDocument(io.StringIO(wrapped), buffer)
+    if result.err:
+        raise RuntimeError("Failed to render email HTML into PDF")
+    logger.info("PDF rendered with original email styles (%s bytes)", buffer.tell())
     return buffer.getvalue()
 
 
@@ -256,7 +245,7 @@ class ExportEmailTool(Tool):
             raw_email = msg_data[0][1]
             msg = email.message_from_bytes(raw_email)
             subject = decode_header_value(msg.get("Subject", ""))
-            body = email_body(msg)
+            body, html_body = email_bodies(msg)
             attachments = attachment_list(msg)
 
             if export_format == "eml":
@@ -264,7 +253,7 @@ class ExportEmailTool(Tool):
                 mimetype = "message/rfc822"
                 filename = f"{safe_filename(subject)}.eml"
             else:
-                content = build_pdf(msg, subject, body, attachments)
+                content = build_pdf(msg, subject, body, html_body, attachments)
                 mimetype = "application/pdf"
                 filename = f"{safe_filename(subject)}.pdf"
 
